@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-r
 import Login from './Login.jsx';
 import PasswordReset from './PasswordReset.jsx';
 import Register from './Register.jsx';
+import Workspace from './Workspace.jsx';
 import { request } from './api.js';
 
 const sessionKey = 'fundoo.session';
@@ -48,7 +49,8 @@ export default function App() {
       <Route path="/register" element={token ? <Navigate to="/notes" replace /> : <Register footer={<Link to="/login">Back to sign in</Link>} />} />
       <Route path="/notes/*" element={
         <Protected token={token}>
-          <main><h1>Notes</h1><button onClick={signOut} disabled={signingOut}>Sign out</button></main>
+          <Workspace token={token} onExpired={() => endSession('Your session expired. Please sign in again.')}
+            onSignOut={signOut} signingOut={signingOut} />
         </Protected>
       } />
       <Route path="*" element={<Navigate to={token ? '/notes' : '/login'} replace />} />
