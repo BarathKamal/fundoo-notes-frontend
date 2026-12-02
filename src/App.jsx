@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Login from './Login.jsx';
 import PasswordReset from './PasswordReset.jsx';
 import Register from './Register.jsx';
@@ -8,25 +8,31 @@ import { request } from './api.js';
 
 const sessionKey = 'fundoo.session';
 
-function Protected({ token, children }) {
+function Protected({ token, sessionMessage, children }) {
   const { pathname, search } = useLocation();
-  return token ? children : <Navigate to="/login" replace state={{ returnTo: pathname + search }} />;
+  if (token) return children;
+
+  const state = sessionMessage ? { message: sessionMessage } : { returnTo: pathname + search };
+  return <Navigate to="/login" replace state={state} />;
 }
 
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey) || '');
   const [signingOut, setSigningOut] = useState(false);
-  const navigate = useNavigate();
+  const [sessionMessage, setSessionMessage] = useState('');
+  const { state } = useLocation();
 
   function startSession(value) {
     sessionStorage.setItem(sessionKey, value);
+    setSessionMessage('');
     setToken(value);
   }
 
   function endSession(message) {
+    if (sessionStorage.getItem(sessionKey) !== token) return;
     sessionStorage.removeItem(sessionKey);
+    setSessionMessage(message);
     setToken('');
-    navigate('/login', { replace: true, state: { message } });
   }
 
   async function signOut() {
@@ -44,11 +50,11 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={token ? <Navigate to="/notes" replace /> : <Login onLogin={startSession} recoveryLink={<Link to="/password-reset">Forgot password?</Link>} />} />
+      <Route path="/login" element={token ? <Navigate to={state?.returnTo || "/notes"} replace /> : <Login onLogin={startSession} recoveryLink={<Link to="/password-reset">Forgot password?</Link>} />} />
       <Route path="/password-reset" element={token ? <Navigate to="/notes" replace /> : <PasswordReset />} />
       <Route path="/register" element={token ? <Navigate to="/notes" replace /> : <Register footer={<Link to="/login">Back to sign in</Link>} />} />
       <Route path="/notes/*" element={
-        <Protected token={token}>
+        <Protected token={token} sessionMessage={sessionMessage}>
           <Workspace token={token} onExpired={() => endSession('Your session expired. Please sign in again.')}
             onSignOut={signOut} signingOut={signingOut} />
         </Protected>

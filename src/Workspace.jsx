@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useMatch } from 'react-router-dom';
 import NoteCard from './NoteCard.jsx';
 import NoteEditor from './NoteEditor.jsx';
 import { request } from './api.js';
@@ -11,9 +11,8 @@ const navigation = [
 ];
 
 export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
-  const { pathname } = useLocation();
-  const trash = pathname === '/notes/trash';
-  const archive = pathname === '/notes/archive';
+  const trash = Boolean(useMatch('/notes/trash'));
+  const archive = Boolean(useMatch('/notes/archive'));
   const active = !archive && !trash;
   const [query, setQuery] = useState('');
   const [notes, setNotes] = useState([]);

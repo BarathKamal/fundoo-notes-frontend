@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import AuthLayout from './AuthLayout.jsx';
 import { request } from './api.js';
 
 export default function Login({ onLogin, recoveryLink }) {
-  const navigate = useNavigate();
   const { state } = useLocation();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -21,7 +20,6 @@ export default function Login({ onLogin, recoveryLink }) {
       });
       if (typeof result?.token !== 'string' || !result.token) throw new Error('The server did not return a session token.');
       onLogin(result.token);
-      navigate(state?.returnTo || '/notes', { replace: true });
     } catch (failure) {
       setError(failure.message);
     } finally {
