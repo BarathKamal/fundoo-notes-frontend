@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Login from './Login.jsx';
+import PasswordReset from './PasswordReset.jsx';
 import Register from './Register.jsx';
 import { request } from './api.js';
 
@@ -42,7 +43,8 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={token ? <Navigate to="/notes" replace /> : <Login onLogin={startSession} />} />
+      <Route path="/login" element={token ? <Navigate to="/notes" replace /> : <Login onLogin={startSession} recoveryLink={<Link to="/password-reset">Forgot password?</Link>} />} />
+      <Route path="/password-reset" element={token ? <Navigate to="/notes" replace /> : <PasswordReset />} />
       <Route path="/register" element={token ? <Navigate to="/notes" replace /> : <Register footer={<Link to="/login">Back to sign in</Link>} />} />
       <Route path="/notes/*" element={
         <Protected token={token}>
