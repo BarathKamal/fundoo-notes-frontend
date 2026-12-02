@@ -154,6 +154,7 @@ textarea { resize: vertical; }
   gap: 1.75rem;
 }
 .content-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.content-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .55rem; }
 .note-section { display: grid; gap: .75rem; }
 .note-section > h2 { color: var(--muted); font-size: .875rem; font-weight: 650; }
 .note-grid {

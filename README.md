@@ -1,6 +1,6 @@
 # Fundoo Notes frontend
 
-React and Vite frontend for the [Fundoo Notes Spring Boot backend](https://github.com/BarathKamal/fundoo_notes_backend/tree/develop). The frontend was implemented against backend commit `bd8e79e` on `develop`.
+React and Vite frontend for the [Fundoo Notes Spring Boot backend](https://github.com/BarathKamal/fundoo_notes_backend/tree/develop). The frontend was implemented against backend commit `ea77c44` on `develop`.
 
 ## Run locally
 
@@ -33,7 +33,9 @@ Use `npm run build` to build into `dist/` and `npm run preview` to preview it lo
 | `feature/uc11_search_notes` | Search titles and descriptions within the current view |
 | `feature/uc12_responsive_ui` | Desktop and mobile styling, plus fixes from browser verification |
 
-`develop` contains all 12 use cases. Each feature branch keeps the cumulative state of the project at that milestone.
+| `feature/uc13_excel_import` | Import personal notes from an Excel workbook |
+
+`develop` contains all listed use cases. Each feature branch keeps the cumulative state of the project at that milestone.
 
 ## Backend behavior
 
@@ -41,3 +43,11 @@ Use `npm run build` to build into `dist/` and `npm run preview` to preview it lo
 - Notes, Archive, and Trash are filtered from the same server response. Restoring an archived note from Trash brings it back to Archive.
 - The password-reset forms use both backend endpoints. This backend revision generates and caches an OTP but has no user-facing mechanism to deliver it. Real password recovery requires OTP delivery on the backend.
 - Labels, reminders, and attachments require backend endpoints beyond this revision.
+
+## Import notes from Excel
+
+From Notes, choose **Import Excel** and select an `.xlsx` workbook. In the first sheet, use `Title` and `Description` as the first two column headers. Supply a title for each note. A description is optional.
+
+The frontend reads those two columns and submits each note through the authenticated notes API. This keeps imports scoped to the signed-in account. The backend's batch Excel endpoint takes the note owner from the workbook, so the personal import flow uses `POST /api/notes`. Extra columns are ignored.
+
+If a request fails, the dialog shows the number of confirmed saves and where it stopped. Check the dashboard before retrying the remaining rows.

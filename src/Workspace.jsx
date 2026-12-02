@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useMatch } from 'react-router-dom';
+import ExcelImport from './ExcelImport.jsx';
 import NoteCard from './NoteCard.jsx';
 import NoteEditor from './NoteEditor.jsx';
 import { request } from './api.js';
@@ -21,6 +22,7 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
   const [actionError, setActionError] = useState('');
   const [pending, setPending] = useState(new Set());
   const mutations = useRef(new Set());
+  const [importOpen, setImportOpen] = useState(false);
   const [editor, setEditor] = useState(null);
   const [revision, setRevision] = useState(0);
   const expired = useRef(onExpired);
@@ -50,8 +52,7 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
       : [updated, ...current]);
   }
 
-  async function saveNote(data) {
-    const id = editor.note?.id;
+  async function saveNote(data, id) {
     try {
       const updated = await request(id == null ? '/notes' : `/notes/${id}`, {
         method: id == null ? 'POST' : 'PUT', token, data,
@@ -125,7 +126,10 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
       <main className="content">
         <div className="content-heading">
           <h1>{heading}</h1>
-          {active && <button className="primary" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>+ New note</button>}
+          {active && <div className="content-actions">
+            <button disabled={loading || Boolean(error)} onClick={() => setImportOpen(true)}>Import Excel</button>
+            <button className="primary" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>+ New note</button>
+          </div>}
         </div>
         {loading && <p role="status" className="muted">Loading notes…</p>}
         {!loading && error && <div className="error" role="alert">{error} <button onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
@@ -154,7 +158,9 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
         )) : <p className="empty">{term && viewNotes.length ? 'No notes match your search.' : emptyMessage}
           {term && <button onClick={() => setQuery('')}>Clear search</button>}
         </p>)}
-        {editor && <NoteEditor note={editor.note} onSave={saveNote} onClose={() => setEditor(null)} />}
+        {editor && <NoteEditor note={editor.note} onSave={data => saveNote(data, editor.note?.id)}
+          onClose={() => setEditor(null)} />}
+        {importOpen && <ExcelImport onCreate={saveNote} onClose={() => setImportOpen(false)} />}
       </main>
     </div>
   );
