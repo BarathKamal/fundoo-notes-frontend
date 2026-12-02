@@ -15,6 +15,7 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
   const trash = pathname === '/notes/trash';
   const archive = pathname === '/notes/archive';
   const active = !archive && !trash;
+  const [query, setQuery] = useState('');
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -91,9 +92,13 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
     }
   }
 
-  const visible = notes.filter(note => trash
+  const term = query.trim().toLowerCase();
+  const viewNotes = notes.filter(note => trash
     ? note.trashed
     : !note.trashed && Boolean(note.archived) === archive);
+  const visible = viewNotes.filter(note => [note.title, note.description].some(
+    value => value?.toLowerCase().includes(term),
+  ));
   const groups = active ? [
     { label: 'Pinned', notes: visible.filter(note => note.pinned) },
     { label: 'All other notes', notes: visible.filter(note => !note.pinned) },
@@ -104,6 +109,11 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
     <div className="workspace">
       <header className="topbar">
         <NavLink className="wordmark" to="/notes"><span className="brand-mark" aria-hidden="true">F</span>Fundoo Notes</NavLink>
+        <label className="search-box">
+          <span className="sr-only">Search current view</span>
+          <span aria-hidden="true">⌕</span>
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search notes" />
+        </label>
         <button className="signout" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
       </header>
       <aside className="sidebar">
@@ -142,7 +152,9 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
               ))}
             </ul>
           </section>
-        )) : <p className="empty">{emptyMessage}</p>)}
+        )) : <p className="empty">{term && viewNotes.length ? 'No notes match your search.' : emptyMessage}
+          {term && <button onClick={() => setQuery('')}>Clear search</button>}
+        </p>)}
         {editor && <NoteEditor note={editor.note} onSave={saveNote} onClose={() => setEditor(null)} />}
       </main>
     </div>
