@@ -7,11 +7,14 @@ import { request } from './api.js';
 const navigation = [
   { path: '/notes', label: 'Notes', icon: '▤' },
   { path: '/notes/archive', label: 'Archive', icon: '□' },
+  { path: '/notes/trash', label: 'Trash', icon: '⌫' },
 ];
 
 export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
   const { pathname } = useLocation();
+  const trash = pathname === '/notes/trash';
   const archive = pathname === '/notes/archive';
+  const active = !archive && !trash;
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -79,11 +82,15 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
     }
   }
 
-  const visible = notes.filter(note => !note.trashed && Boolean(note.archived) === archive);
-  const groups = archive ? [{ label: 'Archived notes', notes: visible }] : [
+  const visible = notes.filter(note => trash
+    ? note.trashed
+    : !note.trashed && Boolean(note.archived) === archive);
+  const groups = active ? [
     { label: 'Pinned', notes: visible.filter(note => note.pinned) },
     { label: 'All other notes', notes: visible.filter(note => !note.pinned) },
-  ];
+  ] : [{ label: trash ? 'Trashed notes' : 'Archived notes', notes: visible }];
+  const heading = trash ? 'Trash' : archive ? 'Archive' : 'Notes';
+  const emptyMessage = trash ? 'No notes in Trash.' : archive ? 'No archived notes.' : 'No notes yet.';
   return (
     <div className="workspace">
       <header className="topbar">
@@ -99,8 +106,8 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
       </aside>
       <main className="content">
         <div className="content-heading">
-          <h1>{archive ? 'Archive' : 'Notes'}</h1>
-          {!archive && <button className="primary" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>+ New note</button>}
+          <h1>{heading}</h1>
+          {active && <button className="primary" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>+ New note</button>}
         </div>
         {loading && <p role="status" className="muted">Loading notes…</p>}
         {!loading && error && <div className="error" role="alert">{error} <button onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
@@ -111,15 +118,19 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
             <ul className="note-grid">
               {group.notes.map(note => (
                 <NoteCard key={note.id} note={note} disabled={pending.has(note.id)}
-                  onEdit={() => setEditor({ note })} onPin={!archive ? () => changeNote(note.id, 'pin') : undefined}>
-                  <button disabled={pending.has(note.id)} onClick={() => changeNote(note.id, 'archive')}>
+                  onEdit={!trash ? () => setEditor({ note }) : undefined}
+                  onPin={active ? () => changeNote(note.id, 'pin') : undefined}>
+                  {!trash && <button disabled={pending.has(note.id)} onClick={() => changeNote(note.id, 'archive')}>
                     {archive ? 'Unarchive' : 'Archive'}
+                  </button>}
+                  <button disabled={pending.has(note.id)} onClick={() => changeNote(note.id, 'trash')}>
+                    {trash ? 'Restore' : 'Move to Trash'}
                   </button>
                 </NoteCard>
               ))}
             </ul>
           </section>
-        )) : <p className="empty">{archive ? 'No archived notes.' : 'No notes yet.'}</p>)}
+        )) : <p className="empty">{emptyMessage}</p>)}
         {editor && <NoteEditor note={editor.note} onSave={saveNote} onClose={() => setEditor(null)} />}
       </main>
     </div>
