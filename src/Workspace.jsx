@@ -64,21 +64,30 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
   }
 
   async function changeNote(id, action) {
-    if (mutations.current.has(id)) return false;
+    if (mutations.current.has(id)) return;
     mutations.current.add(id);
     setPending(new Set(mutations.current));
     setActionError('');
     try {
-      const updated = await request(`/notes/${id}/${action}`, { method: 'PATCH', token });
-      storeNote(updated);
-      return true;
+      if (action === 'delete') {
+        await request(`/notes/${id}`, { method: 'DELETE', token });
+        setNotes(current => current.filter(note => note.id !== id));
+      } else {
+        const updated = await request(`/notes/${id}/${action}`, { method: 'PATCH', token });
+        storeNote(updated);
+      }
     } catch (failure) {
       if (failure.status === 401) expired.current();
       else setActionError(failure.message);
-      return false;
     } finally {
       mutations.current.delete(id);
       setPending(new Set(mutations.current));
+    }
+  }
+
+  function deleteForever(note) {
+    if (window.confirm(`Permanently delete “${note.title}”? This action cannot be undone.`)) {
+      void changeNote(note.id, 'delete');
     }
   }
 
@@ -126,6 +135,9 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
                   <button disabled={pending.has(note.id)} onClick={() => changeNote(note.id, 'trash')}>
                     {trash ? 'Restore' : 'Move to Trash'}
                   </button>
+                  {trash && <button className="danger" disabled={pending.has(note.id)} onClick={() => deleteForever(note)}>
+                    Delete forever
+                  </button>}
                 </NoteCard>
               ))}
             </ul>
