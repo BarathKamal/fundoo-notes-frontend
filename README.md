@@ -34,6 +34,7 @@ Use `npm run build` to build into `dist/` and `npm run preview` to preview it lo
 | `feature/uc12_responsive_ui` | Desktop and mobile styling, plus fixes from browser verification |
 
 | `feature/uc13_excel_import` | Import personal notes from an Excel workbook |
+| `feature/uc14_gateway_support` | Optional Spring Cloud Gateway routing |
 
 `develop` contains all listed use cases. Each feature branch keeps the cumulative state of the project at that milestone.
 
@@ -51,3 +52,9 @@ From Notes, choose **Import Excel** and select an `.xlsx` workbook. In the first
 The frontend reads those two columns and submits each note through the authenticated notes API. This keeps imports scoped to the signed-in account. The backend's batch Excel endpoint takes the note owner from the workbook, so the personal import flow uses `POST /api/notes`. Extra columns are ignored.
 
 If a request fails, the dialog shows the number of confirmed saves and where it stopped. Check the dashboard before retrying the remaining rows.
+
+## Spring Cloud Gateway
+
+To run through the gateway, start the Config Server (8888), Eureka (8761), Fundoo Notes service (8081), and gateway (8080) from backend `develop`. Configure the same JWT signing secret for the gateway and Fundoo Notes service.
+
+Set `FUNDOO_GATEWAY_URL=http://localhost:8080` in `.env.local` and restart Vite. Keep `FUNDOO_BACKEND_URL` pointed at the notes service. The frontend proxy sends general API traffic through the gateway and sends password-reset requests directly to the notes service because the gateway currently requires a token for those routes. For a deployment using another web server, give its reverse proxy the same routing rules or allow public password-reset routes on the gateway.
