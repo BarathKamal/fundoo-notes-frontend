@@ -1,16 +1,55 @@
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import Login from './Login.jsx';
 import Register from './Register.jsx';
+import { request } from './api.js';
 
-function Home() {
-  const { state } = useLocation();
-  return <main><h1>Fundoo Notes</h1>{state?.message && <p role="status">{state.message}</p>}<Link to="/register">Create an account</Link></main>;
+const sessionKey = 'fundoo.session';
+
+function Protected({ token, children }) {
+  const { pathname, search } = useLocation();
+  return token ? children : <Navigate to="/login" replace state={{ returnTo: pathname + search }} />;
 }
 
 export default function App() {
+  const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey) || '');
+  const [signingOut, setSigningOut] = useState(false);
+  const navigate = useNavigate();
+
+  function startSession(value) {
+    sessionStorage.setItem(sessionKey, value);
+    setToken(value);
+  }
+
+  function endSession(message) {
+    sessionStorage.removeItem(sessionKey);
+    setToken('');
+    navigate('/login', { replace: true, state: { message } });
+  }
+
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await request('/users/logout', { method: 'POST', token, signal: AbortSignal.timeout(8000) });
+      endSession('Signed out.');
+    } catch (failure) {
+      endSession(failure.status === 401 ? 'Signed out.' : 'Signed out on this device. The server could not confirm sign-out.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
     <Routes>
-      <Route path="/register" element={<Register />} />
-      <Route path="*" element={<Home />} />
+      <Route path="/login" element={token ? <Navigate to="/notes" replace /> : <Login onLogin={startSession} />} />
+      <Route path="/register" element={token ? <Navigate to="/notes" replace /> : <Register footer={<Link to="/login">Back to sign in</Link>} />} />
+      <Route path="/notes/*" element={
+        <Protected token={token}>
+          <main><h1>Notes</h1><button onClick={signOut} disabled={signingOut}>Sign out</button></main>
+        </Protected>
+      } />
+      <Route path="*" element={<Navigate to={token ? '/notes' : '/login'} replace />} />
     </Routes>
   );
 }

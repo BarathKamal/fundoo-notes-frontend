@@ -28,7 +28,7 @@ export default function Register({ footer }) {
       await request('/users/register', {
         method: 'POST', data: { firstName: firstName.trim(), email: email.trim(), password },
       });
-      navigate('/', { replace: true, state: { message: 'Account created. You can now sign in.' } });
+      navigate('/login', { replace: true, state: { message: 'Account created. You can now sign in.' } });
     } catch (failure) {
       setError(failure.message);
     } finally {
