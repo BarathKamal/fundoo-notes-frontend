@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import NoteCard from './NoteCard.jsx';
 import NoteEditor from './NoteEditor.jsx';
 import { request } from './api.js';
 
-const navigation = [{ path: '/notes', label: 'Notes', icon: '▤' }];
+const navigation = [
+  { path: '/notes', label: 'Notes', icon: '▤' },
+  { path: '/notes/archive', label: 'Archive', icon: '□' },
+];
 
 export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
+  const { pathname } = useLocation();
+  const archive = pathname === '/notes/archive';
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -74,8 +79,8 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
     }
   }
 
-  const visible = notes.filter(note => !note.archived && !note.trashed);
-  const groups = [
+  const visible = notes.filter(note => !note.trashed && Boolean(note.archived) === archive);
+  const groups = archive ? [{ label: 'Archived notes', notes: visible }] : [
     { label: 'Pinned', notes: visible.filter(note => note.pinned) },
     { label: 'All other notes', notes: visible.filter(note => !note.pinned) },
   ];
@@ -94,8 +99,8 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
       </aside>
       <main className="content">
         <div className="content-heading">
-          <h1>Notes</h1>
-          <button className="primary" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>+ New note</button>
+          <h1>{archive ? 'Archive' : 'Notes'}</h1>
+          {!archive && <button className="primary" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>+ New note</button>}
         </div>
         {loading && <p role="status" className="muted">Loading notes…</p>}
         {!loading && error && <div className="error" role="alert">{error} <button onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
@@ -106,11 +111,15 @@ export default function Workspace({ token, onExpired, onSignOut, signingOut }) {
             <ul className="note-grid">
               {group.notes.map(note => (
                 <NoteCard key={note.id} note={note} disabled={pending.has(note.id)}
-                  onEdit={() => setEditor({ note })} onPin={() => changeNote(note.id, 'pin')} />
+                  onEdit={() => setEditor({ note })} onPin={!archive ? () => changeNote(note.id, 'pin') : undefined}>
+                  <button disabled={pending.has(note.id)} onClick={() => changeNote(note.id, 'archive')}>
+                    {archive ? 'Unarchive' : 'Archive'}
+                  </button>
+                </NoteCard>
               ))}
             </ul>
           </section>
-        )) : <p className="empty">No notes yet.</p>)}
+        )) : <p className="empty">{archive ? 'No archived notes.' : 'No notes yet.'}</p>)}
         {editor && <NoteEditor note={editor.note} onSave={saveNote} onClose={() => setEditor(null)} />}
       </main>
     </div>
